@@ -11,6 +11,16 @@ elseif("${CMAKE_HOST_SYSTEM_NAME}" STREQUAL "Darwin")
 endif()
 
 if(NOT DEFINED PROJECT_SDK_VERSION OR PROJECT_SDK_VERSION STREQUAL "")
+
+# Prefer repo-local python3 wrapper on Windows/Linux if present so post_build scripts run on Windows
+if(EXISTS "${BL_SDK_BASE}/tools/python3${TOOL_SUFFIX}")
+    set(PYTHON3 "${BL_SDK_BASE}/tools/python3${TOOL_SUFFIX}")
+elseif(EXISTS "${BL_SDK_BASE}/tools/python3.bat")
+    set(PYTHON3 "${BL_SDK_BASE}/tools/python3.bat")
+else()
+    set(PYTHON3 python3)
+endif()
+
     if(EXISTS "${BL_SDK_BASE}/VERSION")
         file(READ "${BL_SDK_BASE}/VERSION" VERSION_FILE_CONTENT)
 
@@ -124,7 +134,7 @@ endif()
 if(CONFIG_DUALCORE_NP_IMAGE)
     list(APPEND post_build_cmds
         COMMAND ${CMAKE} -E echo "[dualcore] append CONFIG_DUALCORE_NP_IMAGE"
-	COMMAND python3 ${BL_SDK_BASE}/tools/byai/multi_bins.py
+	COMMAND ${PYTHON3} ${BL_SDK_BASE}/tools/byai/multi_bins.py
 	        ${BIN_FILE}
                 --append NP
                 ${CMAKE_CURRENT_BINARY_DIR}/${CONFIG_DUALCORE_NP_IMAGE}
@@ -136,7 +146,7 @@ endif()
 if(CONFIG_THIRDCORE_LP_IMAGE)
     list(APPEND post_build_cmds
         COMMAND ${CMAKE} -E echo "[dualcore] append CONFIG_THIRDCORE_LP_IMAGE"
-	COMMAND python3 ${BL_SDK_BASE}/tools/byai/multi_bins.py
+	COMMAND ${PYTHON3} ${BL_SDK_BASE}/tools/byai/multi_bins.py
 	        ${BIN_FILE}
                 --append LP
                 ${CMAKE_CURRENT_BINARY_DIR}/${CONFIG_THIRDCORE_LP_IMAGE}
@@ -150,12 +160,12 @@ if(CONFIG_BACKTRACE)
         COMMAND ${CMAKE} -E echo "[dwarfcfi] generating and embedding DWARF CFI table"
         # Step 1: Generate DWARFCFI bin from ELF
 	#COMMAND ${CMAKE} -E echo "  [1/2] Generating DWARFCFI bin from ELF..."
-        COMMAND python3 ${BL_SDK_BASE}/tools/byai/unwind_6byte_table.py
+        COMMAND ${PYTHON3} ${BL_SDK_BASE}/tools/byai/unwind_6byte_table.py
             ${CMAKE_CURRENT_BINARY_DIR}/build_out/dwarfcfi.bin
             ${ELF_FILE}
         # Step 2: Append DWARFCFI to firmware using multi_bins.py
 	#COMMAND ${CMAKE} -E echo "  [2/2] Appending DWARFCFI to firmware..."
-        COMMAND python3 ${BL_SDK_BASE}/tools/byai/multi_bins.py
+        COMMAND ${PYTHON3} ${BL_SDK_BASE}/tools/byai/multi_bins.py
             ${BIN_FILE}
             --append DWARFCFI
             ${CMAKE_CURRENT_BINARY_DIR}/build_out/dwarfcfi.bin
@@ -169,43 +179,18 @@ if(CONFIG_X509_CERTIFICATE_BUNDLE)
     list(APPEND post_build_cmds
         COMMAND ${CMAKE} -E echo "[certs] generating and embedding x509 certificate bundle"
         # Step 1: Generate certificate bundle from PEM files (filtered)
-        COMMAND python3 ${BL_SDK_BASE}/components/crypto/mbedtls/bl_crt_bundle/gen_crt_bundle.py
+        COMMAND ${PYTHON3} ${BL_SDK_BASE}/components/crypto/mbedtls/bl_crt_bundle/gen_crt_bundle.py
             --input ${BL_SDK_BASE}/components/crypto/mbedtls/bl_crt_bundle/cacrt_all.pem
             --filter ${BL_SDK_BASE}/components/crypto/mbedtls/bl_crt_bundle/cmn_crt_authorities.csv
             --output ${CMAKE_CURRENT_BINARY_DIR}/build_out/x509_crt_bundle
             --quiet
         # Step 2: Append certificate bundle to firmware using multi_bins.py
-        COMMAND python3 ${BL_SDK_BASE}/tools/byai/multi_bins.py
+        COMMAND ${PYTHON3} ${BL_SDK_BASE}/tools/byai/multi_bins.py
             ${BIN_FILE}
             --append CERTS
             ${CMAKE_CURRENT_BINARY_DIR}/build_out/x509_crt_bundle
             --output ${BIN_FILE}
             --align 0x1000
-        )
-endif()
-
-if(CONFIG_SHELL)
-    set(SHELL_AUTOLIST_APPEND_ARGS --append AUTOLIST)
-    if(CONFIG_SHELL_AUTOLIST_FILE)
-        if(IS_ABSOLUTE "${CONFIG_SHELL_AUTOLIST_FILE}")
-            set(SHELL_AUTOLIST_FILE "${CONFIG_SHELL_AUTOLIST_FILE}")
-        else()
-            set(SHELL_AUTOLIST_FILE "${SDK_DEMO_PATH}/${CONFIG_SHELL_AUTOLIST_FILE}")
-        endif()
-
-        list(APPEND SHELL_AUTOLIST_APPEND_ARGS "${SHELL_AUTOLIST_FILE}")
-    else()
-        list(APPEND SHELL_AUTOLIST_APPEND_ARGS --append-size 0x1000)
-    endif()
-
-    list(APPEND post_build_cmds
-        COMMAND ${CMAKE} -E echo "[shell_auto] ${SHELL_AUTOLIST_APPEND_ARGS}"
-        COMMAND python3 ${BL_SDK_BASE}/tools/byai/multi_bins.py
-            ${BIN_FILE}
-            ${SHELL_AUTOLIST_APPEND_ARGS}
-            --output ${BIN_FILE}
-            --align 0x1000
-            --tail-align 0x1000
         )
 endif()
 

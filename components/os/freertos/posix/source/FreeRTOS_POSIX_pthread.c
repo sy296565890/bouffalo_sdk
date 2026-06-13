@@ -37,6 +37,9 @@
 #include "FreeRTOS_POSIX/errno.h"
 #include "FreeRTOS_POSIX/pthread.h"
 
+/* forward to run TLS destructors maintained in compat module */
+void posix_pthread_run_tls_destructors(TaskHandle_t task);
+
 /**
  * @brief Thread attribute object.
  */
@@ -116,6 +119,8 @@ static void prvExitThread( void )
     else
     {
         ( void ) xTaskResumeAll();
+        /* Run TLS destructors for this task before deletion. */
+        posix_pthread_run_tls_destructors(pxThread->xTaskHandle);
         /* For a detached thread, perform cleanup of thread object. */
         vPortFree( pxThread );
         vTaskDelete( NULL );
@@ -459,6 +464,8 @@ int pthread_join( pthread_t pthread,
         vSemaphoreDelete( ( SemaphoreHandle_t ) &pxThread->xJoinMutex );
 
         /* Delete the FreeRTOS task that ran the thread. */
+        /* Run TLS destructors for this task before deletion. */
+        posix_pthread_run_tls_destructors(pxThread->xTaskHandle);
         vTaskDelete( pxThread->xTaskHandle );
 
         /* Set the return value. */
@@ -516,6 +523,8 @@ int pthread_detach(pthread_t pthread)
             /* Thread has been finished */
             if ( pThreadState == eSuspended )
             {
+               /* Run TLS destructors for this task before deletion. */
+               posix_pthread_run_tls_destructors(pxThread->xTaskHandle);
                /* Delete the FreeRTOS task that ran the thread. */
                vTaskDelete( pxThread->xTaskHandle );
 
@@ -534,6 +543,17 @@ int pthread_detach(pthread_t pthread)
     }
 
     return iStatus;
+}
+
+/*-----------------------------------------------------------*/
+
+int pthread_cancel( pthread_t pthread )
+{
+    /* pthread_cancel is not implemented in FreeRTOS+POSIX */
+    (void)pthread;
+
+    errno = ENOSYS;
+    return ENOSYS;
 }
 
 /*-----------------------------------------------------------*/

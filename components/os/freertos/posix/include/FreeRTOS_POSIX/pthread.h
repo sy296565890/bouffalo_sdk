@@ -259,6 +259,13 @@ int pthread_create( pthread_t * thread,
                     void *( *startroutine )( void * ),
                     void * arg );
 
+/* Compatibility stubs and declarations used by libstdc++ threading glue. */
+int pthread_key_create( pthread_key_t * key, void (*dtor)(void*) );
+int pthread_key_delete( pthread_key_t key );
+void * pthread_getspecific( pthread_key_t key );
+int pthread_setspecific( pthread_key_t key, const void * value );
+int pthread_once( pthread_once_t * once, void (*init)(void) );
+
 /**
  * @brief Broadcast a condition.
  *

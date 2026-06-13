@@ -41,6 +41,7 @@ extern "C" {
 #include <stdint.h>
 
 /* FreeRTOS types include */
+#include "FreeRTOS_POSIX.h"
 #include "FreeRTOS_POSIX_types.h"
 
 /**
@@ -145,6 +146,31 @@ typedef void                         * pthread_barrierattr_t;
  */
 #if !defined( posixconfigENABLE_PTHREAD_T ) || ( posixconfigENABLE_PTHREAD_T == 1 )
     typedef void                     * pthread_t;
+#endif
+
+/**
+ * @brief Thread-specific key type (POSIX TLS).
+ *
+ * Provided for libstdc++ compatibility.
+ */
+#ifndef posixconfigENABLE_PTHREAD_KEY_T
+#define posixconfigENABLE_PTHREAD_KEY_T 1
+#endif
+#if !defined( posixconfigENABLE_PTHREAD_KEY_T ) || ( posixconfigENABLE_PTHREAD_KEY_T == 1 )
+    typedef int                      pthread_key_t;
+#endif
+
+/**
+ * @brief pthread_once_t and initializer for one-time init.
+ */
+#ifndef posixconfigENABLE_PTHREAD_ONCE_T
+#define posixconfigENABLE_PTHREAD_ONCE_T 1
+#endif
+#if !defined( posixconfigENABLE_PTHREAD_ONCE_T ) || ( posixconfigENABLE_PTHREAD_ONCE_T == 1 )
+    typedef int                      pthread_once_t;
+    #ifndef PTHREAD_ONCE_INIT
+        #define PTHREAD_ONCE_INIT 0
+    #endif
 #endif
 
 /**

@@ -36,11 +36,11 @@ sdk_add_compile_options(
     # $<$<COMPILE_LANGUAGE:C>:-Wno-override-init>
     # $<$<COMPILE_LANGUAGE:C>:-Wno-enum-conversion>
     # $<$<COMPILE_LANGUAGE:C>:-Wno-cast-function-type>
-    $<$<COMPILE_LANGUAGE:C>:-std=gnu99>
-    $<$<COMPILE_LANGUAGE:CXX>:-std=c++11>
+    $<$<COMPILE_LANGUAGE:C>:-std=gnu17>
+    $<$<COMPILE_LANGUAGE:CXX>:-std=gnu++23>
     $<$<COMPILE_LANGUAGE:CXX>:-nostdlib>
-    $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>
-    $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>
+    $<$<COMPILE_LANGUAGE:CXX>:-frtti>
+    $<$<COMPILE_LANGUAGE:CXX>:-fexceptions>
     -fstack-usage
     -save-temps=obj
 )
