@@ -1,0 +1,71 @@
+-include $(BL_SDK_BASE)/examples/wifi/defconfig
+# CONFIG_MBEDTLS_DEBUG = y
+# CONFIG_MQTT          = y
+# CONFIG_MBEDTLS_V2    = y
+-include $(BL_SDK_BASE)/examples/wifi/defconfig
+CONFIG_LOG_LEVEL                 = 0
+CONFIG_LOG_DISABLE               = n
+CONFIG_ASSERT_DISABLE            = n
+CONFIG_BFLB_LOG                  = n
+CONFIG_LOG_NCOLOR                = n
+
+CONFIG_FREERTOS_HEAP             = 4
+CONFIG_MBEDTLS_DEBUG             = y
+CONFIG_MQTT                      = y
+#CONFIG_MBEDTLS_V2                = y
+
+# CONFIG_NEWLIB                   = y    # 启用 Newlib C 库
+# CONFIG_NEWLIB_STANDARD          = y    # 使用标准 Newlib
+
+CONFIG_VSNPRINTF_NANO            = n    # 不使用精简版 vsnprintf
+CONFIG_VSNPRINTF_FLOAT           = y    # 启用浮点数打印支持 (%f)
+CONFIG_VSNPRINTF_FLOAT_EX        = y    # 启用扩展浮点打印
+CONFIG_VSNPRINTF_LONG_LONG       = y    # 启用 long long 支持 (%ll)
+CONFIG_SCANF_FLOAT               = y    # 启用浮点数输入支持 (%f)
+CONFIG_SCANF_FLOAT_EX            = y    # 启用扩展浮点输入
+
+CONFIG_MBEDTLS_DEBUG             = y
+CONFIG_MQTT                      = y
+
+# 引入这个会自动引入 sha256
+CONFIG_BFLB_OTA                  = y
+
+CONFIG_FOTA                      = y
+CONFIG_HTTP                      = y
+CONFIG_HTTP_CLIENT               = y
+# CONFIG_MBEDTLS_AES_USE_HW       = n
+# CONFIG_MBEDTLS_BIGNUM_USE_HW    = n
+# CONFIG_MBEDTLS_ECC_USE_HW       = n
+# CONFIG_MBEDTLS_SHA1_USE_HW      = n
+# CONFIG_MBEDTLS_SHA256_USE_HW    = y
+# CONFIG_MBEDTLS_SHA512_USE_HW    = n
+
+CONFIG_BFLB_LOG                  = n
+
+CONFIG_BFLB_MTD                  = y
+CONFIG_PARTITION                 = y
+CONFIG_LITTLEFS                  = y
+
+# ble
+ifeq ($(CHIP),bl602)
+    CONFIG_BLUETOOTH              = y
+    CONFIG_BLECONTROLLER_LIB      = m1s1
+    CONFIG_HW_SEC_ENG_DISABLE     = y
+    CONFIG_BT_SETTINGS            = y
+    CONFIG_ROMAPI                 = y
+    CONFIG_BL_SDK                 = y
+    CONFIG_BFLB_OTA               = y
+else ifeq ($(CHIP),bl616cl)
+    CONFIG_BLUETOOTH              = y
+    CONFIG_BTBLECONTROLLER_LIB    = m2s1
+    CONFIG_BT_SETTINGS            = y
+else
+    CONFIG_BLUETOOTH              = y
+    CONFIG_BTBLECONTROLLER_LIB    = ble1m0s1bredr0
+    CONFIG_BLE_USE_MAC2           = n
+    CONFIG_BLE_TP_SERVER          = y
+endif
+
+ifeq ($(filter $(CHIP),bl616 bl616cl),)
+    CONFIG_COEX                   = y
+endif
