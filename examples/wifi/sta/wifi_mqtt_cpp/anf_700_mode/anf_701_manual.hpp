@@ -32,9 +32,9 @@ private:
 
     }
     static std::string get_all_status() {
-        const auto& devices_ = GpioService::GetInstance()->getDevices();
-        Aht20Data aht20_data = AHT20Service::GetInstance()->getData();
-        const auto& ds18b20_data = DS18B20Service::GetInstance()->getData();
+        const auto& devices_ = GpioService::getInstance()->getDevices();
+        Aht20Data aht20_data = AHT20Service::getInstance()->getData();
+        const auto& ds18b20_data = DS18B20Service::getInstance()->getData();
         
         // 估算大小并预分配
         size_t estimated_size = 128;
@@ -87,7 +87,7 @@ private:
         std::string action_name = topic.substr(action_pos + 1);
         printf("[SmartCooler] /cmd/query: action=%s, payload=%s\n", action_name.c_str(), payload.c_str());
         if(action_name == "test") {
-            BuzzerService::GetInstance()->start(std::stoi(payload));
+            BuzzerService::getInstance()->start(std::stoi(payload));
         }
     }
     static void mqtt_msg_handler_query(std::string& topic, std::string& payload) {
@@ -98,7 +98,7 @@ private:
         printf("[SmartCooler] /cmd/query: action=%s, payload=%s\n", action_name.c_str(), payload.c_str());
         if(action_name == "all") {
             std::string jsonStr = get_all_status();
-            MqttService::GetInstance()->publish("ask/resp", jsonStr);
+            MqttService::getInstance()->publish("ask/resp", jsonStr);
         }
     }
     static void mqtt_msg_handler_mode(std::string& topic, std::string& payload) {
@@ -107,7 +107,7 @@ private:
         if(action_pos == std::string::npos) return;
         std::string action_name = topic.substr(action_pos + 1);
         printf("[SmartCooler] /cmd/mode: mode=%s, payload=%s\n", action_name.c_str(), payload.c_str());
-        MqttService::GetInstance()->publish("ask/resp", "{\"mode\":\"" + action_name + "\"}");
+        MqttService::getInstance()->publish("ask/resp", "{\"mode\":\"" + action_name + "\"}");
     }
     static void mqtt_msg_handler(void* sender, const AnyCustomData& data) {        
         std::string topic = data.get<std::string>(0);

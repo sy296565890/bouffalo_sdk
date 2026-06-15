@@ -288,43 +288,43 @@ public:
 
 // ========== 全局便捷函数 ==========
 inline void ec_init() { 
-    EventCenter::GetInstance()->init(); 
+    EventCenter::getInstance()->init(); 
 }
 
 inline void ec_destroy() { 
-    EventCenter::GetInstance()->destroy(); 
+    EventCenter::getInstance()->destroy(); 
 }
 
 // 自动推导类型版本（推荐）
 inline auto ec_sub(const std::string& name, auto&& handler) {
-    return EventCenter::GetInstance()->subscribe(name, std::forward<decltype(handler)>(handler));
+    return EventCenter::getInstance()->subscribe(name, std::forward<decltype(handler)>(handler));
 }
 
 inline auto ec_sub_once(const std::string& name, auto&& handler) {
-    return EventCenter::GetInstance()->subscribeOnce(name, std::forward<decltype(handler)>(handler));
+    return EventCenter::getInstance()->subscribeOnce(name, std::forward<decltype(handler)>(handler));
 }
 
 template<typename T>
 inline void ec_pub(const std::string& name, void* sender, T data) {
-    EventCenter::GetInstance()->publish<T>(name, sender, std::move(data));
+    EventCenter::getInstance()->publish<T>(name, sender, std::move(data));
 }
 
 inline void ec_pub(const std::string& name, void* sender, const std::string& data) {
-    EventCenter::GetInstance()->publish(name, sender, data);
+    EventCenter::getInstance()->publish(name, sender, data);
 }
 
 inline bool ec_unsub(const std::string& name, sub_id_t id) {
-    return EventCenter::GetInstance()->unsubscribe(name, id);
+    return EventCenter::getInstance()->unsubscribe(name, id);
 }
 
 inline void ec_clear(const std::string& name) {
-    EventCenter::GetInstance()->clear(name);
+    EventCenter::getInstance()->clear(name);
 }
 
 inline void ec_clear_all() {
-    EventCenter::GetInstance()->clearAll();
+    EventCenter::getInstance()->clearAll();
 }
 
 inline size_t ec_count(const std::string& name) {
-    return EventCenter::GetInstance()->getSubscriberCount(name);
+    return EventCenter::getInstance()->getSubscriberCount(name);
 }

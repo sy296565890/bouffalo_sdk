@@ -118,7 +118,7 @@ extern "C" {
 #include <string>
 class Ok {
 public:
-    static Ok& GetInstance() {
+    static Ok& getInstance() {
         static Ok instance;
         return instance;
     }
@@ -144,14 +144,14 @@ public:
 };
 static Hello g_hello;
 void test_cpp() {
-    Ok::GetInstance().sayHello();
+    Ok::getInstance().sayHello();
     Hello hello;
 }
 void test_cpp_task(void *param) {
     (void*)param;
     static int count = 0;
     while (1) {
-        Ok::GetInstance().sayHelloWithCount(count++);
+        Ok::getInstance().sayHelloWithCount(count++);
         Hello hello;
         vTaskDelay(1000 / portTICK_PERIOD_MS);
     }

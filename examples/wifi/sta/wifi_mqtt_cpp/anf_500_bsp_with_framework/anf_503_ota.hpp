@@ -435,7 +435,7 @@ public:
             return -3;
         }
         
-        if (!WifiService::GetInstance()->isConnected()) {
+        if (!WifiService::getInstance()->isConnected()) {
             printf("[OTA] WiFi not connected, cannot start OTA\n");
             return -4;
         }

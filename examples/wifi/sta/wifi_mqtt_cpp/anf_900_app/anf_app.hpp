@@ -59,14 +59,14 @@ extern "C" {
     {
         uint32_t pCount = 0;
         while (1) {
-            EevService::GetInstance()->move(pCount%2 == 0 ? 1024 : -1024);
-            Aht20Data data = AHT20Service::GetInstance()->getData();            
-            const auto& ds18b20 = DS18B20Service::GetInstance()->getData();
+            EevService::getInstance()->move(pCount%2 == 0 ? 1024 : -1024);
+            Aht20Data data = AHT20Service::getInstance()->getData();            
+            const auto& ds18b20 = DS18B20Service::getInstance()->getData();
             printf("\r\n\r\n=======================【%d】START==========================\r\n", ++pCount);
             // printf("[SYS] Memory left is %d Bytes\r\n", kfree_size(0));
             size_t free_mem = kfree_size(0);
             printf("[系统] 剩余内存: %zu 字节 (约 %.2f KB)\r\n", free_mem, free_mem / 1024.0);
-            printf("[%s]\t%.2f°C, %.2f%%RH\r\n", RtcService::GetInstance()->getTimeString().c_str(), data.temperature, data.humidity);            
+            printf("[%s]\t%.2f°C, %.2f%%RH\r\n", RtcService::getInstance()->getTimeString().c_str(), data.temperature, data.humidity);            
             for (const auto& sensor : ds18b20.sensors) {
                 if (sensor.valid) {
                     printf("\t\t%s: %.2f°C\r\n", sensor.rom_str.c_str(), sensor.temperature);
@@ -88,21 +88,21 @@ extern "C" {
         // printf("After App operations stack free: %d\n", afterWaterMark);
         // printf("Stack used: %d\n", startWaterMark - afterWaterMark);
 
-        EventCenter::GetInstance()->init();
-        WifiService::GetInstance()->init();
-        BluFiService::GetInstance()->init();
-        OtaService::GetInstance()->init();
-        RtcService::GetInstance()->init();
-    RtcService::GetInstance()->setTimeByString("2026-06-13 23:55:00");
-        App_201_KeyService::GetInstance()->add_key("key", 20);
+        EventCenter::getInstance()->init();
+        WifiService::getInstance()->init();
+        BluFiService::getInstance()->init();
+        OtaService::getInstance()->init();
+        RtcService::getInstance()->init();
+    RtcService::getInstance()->setTimeByString("2026-06-13 23:55:00");
+        App_201_KeyService::getInstance()->add_key("key", 20);
         
-        GpioService::GetInstance()->init();
-        MqttService::GetInstance()->init();
-        AHT20Service::GetInstance()->init();
-        DS18B20Service::GetInstance()->init();
-        EevService::GetInstance()->init();
-        BuzzerService::GetInstance()->init();
-        SmartCoolerService::GetInstance()->init();
+        GpioService::getInstance()->init();
+        MqttService::getInstance()->init();
+        AHT20Service::getInstance()->init();
+        DS18B20Service::getInstance()->init();
+        EevService::getInstance()->init();
+        BuzzerService::getInstance()->init();
+        SmartCoolerService::getInstance()->init();
             
         // afterWaterMark = uxTaskGetStackHighWaterMark(NULL);
         // printf("Stack used: %d\n", startWaterMark - afterWaterMark);

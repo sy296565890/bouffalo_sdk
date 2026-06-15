@@ -11,20 +11,14 @@ enum class LogLevel {
     NONE
 };
 
-class LogManager {
+class LogManager : public Singleton<LogManager> {
+    friend class Singleton<LogManager>;
 private:
     LogManager() : current_level_(LogLevel::INFO) {}
-    LogManager(const LogManager&) = delete;
-    LogManager& operator=(const LogManager&) = delete;
     
     LogLevel current_level_;
     
-public:
-    static LogManager& getInstance() {
-        static LogManager instance;
-        return instance;
-    }
-    
+public:    
     void setLevel(LogLevel level) {
         current_level_ = level;
     }
@@ -45,7 +39,7 @@ public:
     }
 };
 
-#define LOG_D(tag, ...) LogManager::getInstance().log(LogLevel::DEBUG, tag, __VA_ARGS__)
-#define LOG_I(tag, ...) LogManager::getInstance().log(LogLevel::INFO, tag, __VA_ARGS__)
-#define LOG_W(tag, ...) LogManager::getInstance().log(LogLevel::WARN, tag, __VA_ARGS__)
-#define LOG_E(tag, ...) LogManager::getInstance().log(LogLevel::ERROR, tag, __VA_ARGS__)
+#define LOG_D(tag, ...) LogManager::getInstance()->log(LogLevel::DEBUG, tag, __VA_ARGS__)
+#define LOG_I(tag, ...) LogManager::getInstance()->log(LogLevel::INFO, tag, __VA_ARGS__)
+#define LOG_W(tag, ...) LogManager::getInstance()->log(LogLevel::WARN, tag, __VA_ARGS__)
+#define LOG_E(tag, ...) LogManager::getInstance()->log(LogLevel::ERROR, tag, __VA_ARGS__)

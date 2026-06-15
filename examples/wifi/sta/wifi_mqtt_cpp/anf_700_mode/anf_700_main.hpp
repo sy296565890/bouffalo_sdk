@@ -23,12 +23,12 @@ public:
             snprintf(buffer, sizeof(buffer), "{\"%s\":%d}", 
                     data.device_name.c_str(), data.state ? 1 : 0);
             
-            MqttService::GetInstance()->publish("ask/resp", buffer);
+            MqttService::getInstance()->publish("ask/resp", buffer);
         });
         ec_sub("mqtt.event", [](void* sender, const AnyCustomData& data) {
             uint32_t code = data.get<uint32_t>(0);
             if(code == 1) {                
-                MqttService::GetInstance()->publish("req/ntp", std::string(""));
+                MqttService::getInstance()->publish("req/ntp", std::string(""));
             }
         }); 
         
@@ -38,9 +38,9 @@ private:
 
     }
     static std::string get_all_status() {
-        const auto& devices_ = GpioService::GetInstance()->getDevices();
-        Aht20Data aht20_data = AHT20Service::GetInstance()->getData();
-        const auto& ds18b20_data = DS18B20Service::GetInstance()->getData();
+        const auto& devices_ = GpioService::getInstance()->getDevices();
+        Aht20Data aht20_data = AHT20Service::getInstance()->getData();
+        const auto& ds18b20_data = DS18B20Service::getInstance()->getData();
         
         // 估算大小并预分配
         size_t estimated_size = 128;
@@ -82,7 +82,7 @@ private:
             json += buf;
         }
         json += "],";
-        auto xx = SmartCoolerService::GetInstance();
+        auto xx = SmartCoolerService::getInstance();
         std::string k1_name = xx->config_.get<std::string>("k1_name");
         std::string k2_name = xx->config_.get<std::string>("k2_name");
         std::string mode = xx->config_.get<std::string>("mode");
@@ -102,7 +102,7 @@ private:
         std::string action_name = topic.substr(action_pos + 1);
         printf("[SmartCooler] /cmd/query: action=%s, payload=%s\n", action_name.c_str(), payload.c_str());
         if(action_name == "test") {
-            BuzzerService::GetInstance()->start(std::stoi(payload));
+            BuzzerService::getInstance()->start(std::stoi(payload));
         }
     }
     static void mqtt_msg_handler_query(std::string& topic, std::string& payload) {
@@ -113,7 +113,7 @@ private:
         printf("[SmartCooler] /cmd/query: action=%s, payload=%s\n", action_name.c_str(), payload.c_str());
         if(action_name == "all") {
             std::string jsonStr = get_all_status();
-            MqttService::GetInstance()->publish("ask/resp", jsonStr);
+            MqttService::getInstance()->publish("ask/resp", jsonStr);
         }
     }
     static void mqtt_msg_handler_mode(std::string& topic, std::string& payload) {
@@ -122,7 +122,7 @@ private:
         if(action_pos == std::string::npos) return;
         std::string action_name = topic.substr(action_pos + 1);
         printf("[SmartCooler] /cmd/mode: mode=%s, payload=%s\n", action_name.c_str(), payload.c_str());
-        MqttService::GetInstance()->publish("ask/resp", "{\"mode\":\"" + action_name + "\"}");
+        MqttService::getInstance()->publish("ask/resp", "{\"mode\":\"" + action_name + "\"}");
     }
     static void mqtt_msg_handler_sys(std::string& topic, std::string& payload) {
         // 解析 topic: /m62_6947322e/cmd/sys/set_k2_name/下冷藏
@@ -183,7 +183,7 @@ private:
             vTaskDelay(pdMS_TO_TICKS(200));
             bl_sys_reset_por();
         }
-        MqttService::GetInstance()->publish("ask/resp", response_msg);
+        MqttService::getInstance()->publish("ask/resp", response_msg);
 
         if(action == "set_did") {
             vTaskDelay(pdMS_TO_TICKS(200));
@@ -194,7 +194,7 @@ private:
         // /m62_2230/req/ntp
         // [/m62_2230/cmd/ntp]: {"t":1781447499875,"ts":"2026-06-14 22:31:39"}
         std::string dateStr = extract_json_string(payload, "ts");
-        RtcService::GetInstance()->setTimeByString(dateStr);
+        RtcService::getInstance()->setTimeByString(dateStr);
     }
     static void mqtt_msg_handler_sunrise(std::string& topic, std::string& payload) {
         // /m62_2230/req/sunrise

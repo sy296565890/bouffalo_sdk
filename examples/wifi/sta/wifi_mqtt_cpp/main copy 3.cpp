@@ -47,7 +47,7 @@ int main(void)
     }
 
     LOG_I("PHY RF init success!\r\n");
-    RtcService::GetInstance()->init();
+    RtcService::getInstance()->init();
     
     // tcpip_init(NULL, NULL);
     // anf_900_app_init();

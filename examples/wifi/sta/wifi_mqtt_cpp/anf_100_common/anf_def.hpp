@@ -25,7 +25,7 @@ public:
     Singleton& operator=(const Singleton&) = delete;
     Singleton(Singleton&&) = delete;
     Singleton& operator=(Singleton&&) = delete;
-    static T* GetInstance() {
+    static T* getInstance() {
         if (!instance_) {
             // 确保在调度器启动后分配
             if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) {

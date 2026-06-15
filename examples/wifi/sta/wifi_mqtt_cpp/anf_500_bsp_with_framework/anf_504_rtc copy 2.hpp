@@ -261,7 +261,7 @@ public:
 };
 
 // // 便捷宏
-// #define RTC() RtcService::GetInstance()
+// #define RTC() RtcService::getInstance()
 
 /*
 #include "anf_504_rtc.hpp"
