@@ -8,7 +8,7 @@
 #include "anf.hpp"
 #include "anf_ec.hpp"
 #include "anf_easyflash.hpp"
-#include "anf_501_wifi.hpp"
+#include "anf_log.hpp"
 
 #include <string>
 #include <functional>
@@ -111,7 +111,7 @@ private:
             MqttState old_state = state_;
             state_ = new_state;
             publishStateChange(old_state, state_);
-            printf("[MQTT] State: %d -> %d\n", (int)old_state, (int)new_state);
+            LOG_I("MQTT", "State: %d -> %d", (int)old_state, (int)new_state);
         }
     }
     
@@ -129,7 +129,7 @@ private:
         hints.ai_socktype = SOCK_STREAM;
         
         if (getaddrinfo(addr, port_str, &hints, &servinfo) != 0) {
-            printf("[MQTT] getaddrinfo failed: %s\n", addr);
+            LOG_E("MQTT", "getaddrinfo failed: %s", addr);
             return -1;
         }
         
@@ -169,7 +169,7 @@ private:
         memset(&client_, 0, sizeof(client_));
         setState(MqttState::DISCONNECTED);
         publishEvent(0); // MQTT_EVENT_DISCONNECTED
-        printf("[MQTT] Disconnected\n");
+        LOG_I("MQTT", "Disconnected");
     }
     
     // ==================== 静态任务函数 ====================
@@ -186,7 +186,7 @@ private:
         std::string payload(static_cast<const char*>(published->application_message), 
                             published->application_message_size);
         
-        printf("[MQTT] Received [%s]: %s\n", topic.c_str(), payload.c_str());
+        LOG_I("MQTT", "Received [%s]: %s", topic.c_str(), payload.c_str());
         
         AnyCustomData data(topic, payload);
         ec_pub("mqtt.message", nullptr, data);
@@ -195,7 +195,7 @@ private:
     static void refreshTask(void* param) {
         auto* self = MqttService::GetInstance();
         
-        printf("[MQTT] Refresh task started\n");
+        LOG_I("MQTT", "Refresh task started");
         
         while (self->initialized_ && self->sockfd_ >= 0 && self->state_ == MqttState::CONNECTED) {
             mqtt_sync(&self->client_);
@@ -215,7 +215,7 @@ private:
             size_t msg_len;
         } msg;
         
-        printf("[MQTT] Publish task started\n");
+        LOG_I("MQTT", "Publish task started");
         
         while (self->initialized_ && self->publish_queue_) {
             if (xQueueReceive(self->publish_queue_, &msg, portMAX_DELAY) == pdTRUE) {
@@ -224,9 +224,9 @@ private:
                                            (const void*)msg.message,
                                            msg.msg_len, 0);
                     if (ret == MQTT_OK) {
-                        printf("[MQTT] Published [%s]: %s\n", msg.topic, msg.message);
+                        LOG_I("MQTT", "Published [%s]: %s", msg.topic, msg.message);
                     } else {
-                        printf("[MQTT] Publish failed: %d\n", ret);
+                        LOG_E("MQTT", "Publish failed: %d", ret);
                     }
                 }
             }
@@ -239,92 +239,92 @@ private:
     static void clientTask(void* param) {
         auto* self = MqttService::GetInstance();
         
-        printf("[MQTT] === Client task started, self=%p ===\n", self);
+        LOG_I("MQTT", "=== Client task started, self=%p ===", self);
         
         // 检查 self 有效性
         if (!self) {
-            printf("[MQTT] ERROR: self is NULL!\n");
+            LOG_E("MQTT", "ERROR: self is NULL!");
             vTaskDelete(NULL);
             return;
         }
         
-        printf("[MQTT] Step 1: Checking config enabled...\n");
+        LOG_D("MQTT", "Step 1: Checking config enabled...");
         
         // 检查配置 - 使用 try-catch 保护
         bool enabled = false;
         try {
             enabled = self->config_.get<bool>("enabled");
-            printf("[MQTT] config.enabled = %d\n", enabled);
+            LOG_D("MQTT", "config.enabled = %d", enabled);
         } catch (const std::exception& e) {
-            printf("[MQTT] EXCEPTION getting enabled: %s\n", e.what());
+            LOG_E("MQTT", "EXCEPTION getting enabled: %s", e.what());
             self->client_task_ = nullptr;
             vTaskDelete(NULL);
             return;
         } catch (...) {
-            printf("[MQTT] UNKNOWN EXCEPTION getting enabled\n");
+            LOG_E("MQTT", "UNKNOWN EXCEPTION getting enabled");
             self->client_task_ = nullptr;
             vTaskDelete(NULL);
             return;
         }
         
         if (!enabled) {
-            printf("[MQTT] MQTT disabled, exiting\n");
+            LOG_I("MQTT", "MQTT disabled, exiting");
             self->client_task_ = nullptr;
             vTaskDelete(NULL);
             return;
         }
         
-        printf("[MQTT] Step 2: Getting broker address...\n");
+        LOG_D("MQTT", "Step 2: Getting broker address...");
         
         std::string broker;
         try {
             broker = self->config_.get<std::string>("broker");
-            printf("[MQTT] broker = '%s'\n", broker.c_str());
+            LOG_D("MQTT", "broker = '%s'", broker.c_str());
         } catch (const std::exception& e) {
-            printf("[MQTT] EXCEPTION getting broker: %s\n", e.what());
+            LOG_E("MQTT", "EXCEPTION getting broker: %s", e.what());
             self->client_task_ = nullptr;
             vTaskDelete(NULL);
             return;
         } catch (...) {
-            printf("[MQTT] UNKNOWN EXCEPTION getting broker\n");
+            LOG_E("MQTT", "UNKNOWN EXCEPTION getting broker");
             self->client_task_ = nullptr;
             vTaskDelete(NULL);
             return;
         }
         
         if (broker.empty()) {
-            printf("[MQTT] No broker configured, exiting\n");
+            LOG_I("MQTT", "No broker configured, exiting");
             self->client_task_ = nullptr;
             vTaskDelete(NULL);
             return;
         }
         
-        printf("[MQTT] Step 3: Getting port...\n");
+        LOG_D("MQTT", "Step 3: Getting port...");
         
         int port = 1883;
         try {
             port = self->config_.get<int>("port");
-            printf("[MQTT] port = %d\n", port);
+            LOG_D("MQTT", "port = %d", port);
         } catch (const std::exception& e) {
-            printf("[MQTT] EXCEPTION getting port: %s\n", e.what());
+            LOG_E("MQTT", "EXCEPTION getting port: %s", e.what());
             // 使用默认值继续
         }
         
-        printf("[MQTT] Step 4: Opening socket to %s:%d...\n", broker.c_str(), port);
+        LOG_D("MQTT", "Step 4: Opening socket to %s:%d...", broker.c_str(), port);
         
         // 打开 TCP 连接
         self->sockfd_ = self->openSocket(broker.c_str(), port);
-        printf("[MQTT] openSocket returned: %d\n", self->sockfd_);
+        LOG_D("MQTT", "openSocket returned: %d", self->sockfd_);
         
         if (self->sockfd_ < 0) {
-            printf("[MQTT] Socket open failed, exiting\n");
+            LOG_E("MQTT", "Socket open failed, exiting");
             self->client_task_ = nullptr;
             vTaskDelete(NULL);
             return;
         }
         
-        printf("[MQTT] Step 5: Initializing MQTT client...\n");
-        printf("[MQTT] sendbuf=%p, recvbuf=%p, size=%d/%d\n", 
+        LOG_D("MQTT", "Step 5: Initializing MQTT client...");
+        LOG_D("MQTT", "sendbuf=%p, recvbuf=%p, size=%d/%d", 
             self->sendbuf_, self->recvbuf_, MQTT_SEND_BUF_SIZE, MQTT_RECV_BUF_SIZE);
         
         // 初始化 MQTT 客户端
@@ -333,52 +333,52 @@ private:
                 self->recvbuf_, MQTT_RECV_BUF_SIZE,
                 publishCallback);
         
-        printf("[MQTT] Step 6: Getting connection parameters...\n");
+        LOG_D("MQTT", "Step 6: Getting connection parameters...");
         
         // 获取连接参数
         uint8_t connect_flags = 0;
         try {
             bool clean_session = self->config_.get<bool>("clean_session");
             connect_flags = clean_session ? MQTT_CONNECT_CLEAN_SESSION : 0;
-            printf("[MQTT] clean_session = %d, flags = %d\n", clean_session, connect_flags);
+            LOG_D("MQTT", "clean_session = %d, flags = %d", clean_session, connect_flags);
         } catch (const std::exception& e) {
-            printf("[MQTT] EXCEPTION getting clean_session: %s\n", e.what());
+            LOG_E("MQTT", "EXCEPTION getting clean_session: %s", e.what());
         }
         
         std::string client_id;
         try {
             client_id = self->config_.get<std::string>("client_id");
-            printf("[MQTT] client_id = '%s'\n", client_id.c_str());
+            LOG_D("MQTT", "client_id = '%s'", client_id.c_str());
         } catch (const std::exception& e) {
-            printf("[MQTT] EXCEPTION getting client_id: %s\n", e.what());
+            LOG_E("MQTT", "EXCEPTION getting client_id: %s", e.what());
             client_id = "mqtt_client_default";
         }
         
         std::string username;
         try {
             username = self->config_.get<std::string>("username");
-            printf("[MQTT] username = '%s'\n", username.c_str());
+            LOG_D("MQTT", "username = '%s'", username.c_str());
         } catch (const std::exception& e) {
-            printf("[MQTT] EXCEPTION getting username: %s\n", e.what());
+            LOG_E("MQTT", "EXCEPTION getting username: %s", e.what());
         }
         
         std::string password;
         try {
             password = self->config_.get<std::string>("password");
-            printf("[MQTT] password = '***'\n");
+            LOG_D("MQTT", "password = '***'");
         } catch (const std::exception& e) {
-            printf("[MQTT] EXCEPTION getting password: %s\n", e.what());
+            LOG_E("MQTT", "EXCEPTION getting password: %s", e.what());
         }
         
         int keep_alive = MQTT_DEFAULT_KEEP_ALIVE;
         try {
             keep_alive = self->config_.get<int>("keep_alive");
-            printf("[MQTT] keep_alive = %d\n", keep_alive);
+            LOG_D("MQTT", "keep_alive = %d", keep_alive);
         } catch (const std::exception& e) {
-            printf("[MQTT] EXCEPTION getting keep_alive: %s\n", e.what());
+            LOG_E("MQTT", "EXCEPTION getting keep_alive: %s", e.what());
         }
         
-        printf("[MQTT] Step 7: Calling mqtt_connect...\n");
+        LOG_D("MQTT", "Step 7: Calling mqtt_connect...");
         
         int ret = mqtt_connect(&self->client_,
                             client_id.c_str(),
@@ -388,97 +388,97 @@ private:
                             connect_flags,
                             keep_alive);
         
-        printf("[MQTT] mqtt_connect returned: %d, client.error = %d (%s)\n", 
+        LOG_D("MQTT", "mqtt_connect returned: %d, client.error = %d (%s)", 
             ret, self->client_.error, mqtt_error_str(self->client_.error));
         
         if (ret != MQTT_OK || self->client_.error != MQTT_OK) {
-            printf("[MQTT] Connect failed, disconnecting...\n");
+            LOG_E("MQTT", "Connect failed, disconnecting...");
             self->disconnect();
             self->client_task_ = nullptr;
             vTaskDelete(NULL);
             return;
         }
         
-        printf("[MQTT] Step 8: Connection successful, setting state...\n");
+        LOG_D("MQTT", "Step 8: Connection successful, setting state...");
         
         self->setState(MqttState::CONNECTED);
         self->publishEvent(1);
         
-        printf("[MQTT] Connected to %s:%d, client_id=%s\n",
+        LOG_I("MQTT", "Connected to %s:%d, client_id=%s",
             broker.c_str(), port, client_id.c_str());
         
-        printf("[MQTT] Step 9: Starting refresh task...\n");
+        LOG_D("MQTT", "Step 9: Starting refresh task...");
         
         // 启动刷新任务
         BaseType_t task_created = xTaskCreate(refreshTask, "mqtt_refresh",
                             MQTT_REFRESH_STACK_SIZE, self,
                             9, &self->refresh_task_);
-        printf("[MQTT] refresh task created: %s\n", task_created == pdPASS ? "SUCCESS" : "FAILED");
+        LOG_D("MQTT", "refresh task created: %s", task_created == pdPASS ? "SUCCESS" : "FAILED");
         
-        printf("[MQTT] Step 10: Subscribing to topic...\n");
+        LOG_D("MQTT", "Step 10: Subscribing to topic...");
         
         // 订阅主题
         std::string sub_topic;
         try {
             sub_topic = self->config_.get<std::string>("sub_topic");
-            printf("[MQTT] sub_topic = '%s'\n", sub_topic.c_str());
+            LOG_D("MQTT", "sub_topic = '%s'", sub_topic.c_str());
         } catch (const std::exception& e) {
-            printf("[MQTT] EXCEPTION getting sub_topic: %s\n", e.what());
+            LOG_E("MQTT", "EXCEPTION getting sub_topic: %s", e.what());
         }
         
         if (!sub_topic.empty()) {
             ret = mqtt_subscribe(&self->client_, sub_topic.c_str(), 0);
-            printf("[MQTT] mqtt_subscribe returned: %d\n", ret);
+            LOG_D("MQTT", "mqtt_subscribe returned: %d", ret);
             if (ret == MQTT_OK) {
-                printf("[MQTT] Subscribed: %s\n", sub_topic.c_str());
+                LOG_I("MQTT", "Subscribed: %s", sub_topic.c_str());
             } else {
-                printf("[MQTT] Subscribe failed: %d\n", ret);
+                LOG_E("MQTT", "Subscribe failed: %d", ret);
             }
         } else {
-            printf("[MQTT] No subscribe topic configured\n");
+            LOG_W("MQTT", "No subscribe topic configured");
         }
         
-        printf("[MQTT] Step 11: Entering main loop...\n");
+        LOG_D("MQTT", "Step 11: Entering main loop...");
         
         int loop_count = 0;
         // 主循环 - 等待断开
         while (self->initialized_ && self->sockfd_ >= 0 && self->client_.error == MQTT_OK) {
             if (++loop_count % 60 == 0) {  // 每分钟打印一次
-                printf("[MQTT] Main loop alive, error=%d, sockfd=%d\n", 
+                LOG_D("MQTT", "Main loop alive, error=%d, sockfd=%d", 
                     self->client_.error, self->sockfd_);
             }
             vTaskDelay(pdMS_TO_TICKS(1000));
             
             if (self->client_.error != MQTT_OK) {
-                printf("[MQTT] Connection error detected: %s\n", mqtt_error_str(self->client_.error));
+                LOG_E("MQTT", "Connection error detected: %s", mqtt_error_str(self->client_.error));
                 break;
             }
             
             // 检查 WiFi 状态
             auto* wifi = WifiService::GetInstance();
             if (!wifi) {
-                printf("[MQTT] WifiService instance is NULL!\n");
+                LOG_E("MQTT", "WifiService instance is NULL!");
                 break;
             }
             
             if (!wifi->isConnected()) {
-                printf("[MQTT] WiFi disconnected, breaking main loop\n");
+                LOG_W("MQTT", "WiFi disconnected, breaking main loop");
                 break;
             }
         }
         
-        printf("[MQTT] Step 12: Exiting main loop, disconnecting...\n");
+        LOG_D("MQTT", "Step 12: Exiting main loop, disconnecting...");
         
         self->disconnect();
         self->client_task_ = nullptr;
         
-        printf("[MQTT] Client task exiting\n");
+        LOG_I("MQTT", "Client task exiting");
         vTaskDelete(NULL);
     }
     static void managerTask(void* param) {
         auto* self = static_cast<MqttService*>(param);
         
-        printf("[MQTT] Manager task started\n");
+        LOG_I("MQTT", "Manager task started");
         
         while (self->initialized_) {
             bool wifi_connected = false;
@@ -490,7 +490,7 @@ private:
             if (wifi_connected && self->config_.get<bool>("enabled")) {
                 // WiFi 已连接，MQTT 未连接，启动客户端
                 if (self->client_task_ == nullptr && self->state_ != MqttState::CONNECTED) {
-                    printf("[MQTT] WiFi connected, starting MQTT client...\n");
+                    LOG_I("MQTT", "WiFi connected, starting MQTT client...");
                     self->setState(MqttState::CONNECTING);
                     // vTaskDelay(pdMS_TO_TICKS(500));
                     
@@ -501,7 +501,7 @@ private:
             } else {
                 // WiFi 断开，停止 MQTT
                 if (self->client_task_ != nullptr || self->state_ == MqttState::CONNECTED) {
-                    printf("[MQTT] WiFi disconnected, stopping MQTT...\n");
+                    LOG_I("MQTT", "WiFi disconnected, stopping MQTT...");
                     self->disconnect();
                     
                     if (self->client_task_) {
@@ -522,7 +522,7 @@ private:
     static void eventTask(void* param) {
         auto* self = static_cast<MqttService*>(param);
         
-        printf("[MQTT] Event task started\n");
+        LOG_I("MQTT", "Event task started");
         
         // 订阅 WiFi 事件
         ec_sub("wifi.event", [self](void* sender, const AnyCustomData& data) {
@@ -531,9 +531,9 @@ private:
             uint32_t code = data.get<uint32_t>(0);
             
             if (code == 7) {  // CODE_WIFI_ON_GOT_IP
-                printf("[MQTT] WiFi got IP\n");
+                LOG_I("MQTT", "WiFi got IP");
             } else if (code == 26) {  // CODE_WIFI_ON_DISCONNECT
-                printf("[MQTT] WiFi disconnected\n");
+                LOG_W("MQTT", "WiFi disconnected");
                 self->disconnect();
             }
         });
@@ -552,21 +552,21 @@ public:
     
     void init() {
         if (initialized_) {
-            printf("[MQTT] Already initialized\n");
+            LOG_W("MQTT", "Already initialized");
             return;
         }
         
-        printf("[MQTT] Initializing...\n");
+        LOG_I("MQTT", "Initializing...");
         
         // 加载保存的配置
         config_.loadFromFlash();
-        // printf("[MQTT] Config loadedAAAAAAAA: enabled=%d, broker=%s, client_id=%s\n",
+        // LOG_I("MQTT", "Config loadedAAAAAAAA: enabled=%d, broker=%s, client_id=%s",
         //        config_.get<bool>("enabled"), config_.get<std::string>("broker").c_str(), config_.get<std::string>("client_id").c_str());
         
         config_.generateClientId();
         config_.generateTopics();
         
-        printf("[MQTT] Config loaded: enabled=%d, broker=%s, client_id=%s\n",
+        LOG_I("MQTT", "Config loaded: enabled=%d, broker=%s, client_id=%s",
                config_.get<bool>("enabled"), config_.get<std::string>("broker").c_str(), config_.get<std::string>("client_id").c_str());
         
         // 创建发布队列
@@ -587,7 +587,7 @@ public:
                     7, &manager_task_);
         
         initialized_ = true;
-        printf("[MQTT] Initialization started\n");
+        LOG_I("MQTT", "Initialization started");
     }
     
     void destroy() {
@@ -634,7 +634,7 @@ public:
         
         state_ = MqttState::DISCONNECTED;
         
-        printf("[MQTT] Destroyed\n");
+        LOG_I("MQTT", "Destroyed");
     }
     
     // ==================== 配置管理 ====================
@@ -647,7 +647,7 @@ public:
     
     void mqttReconnect() {
         if (config_.get<bool>("enabled")) {
-            printf("[MQTT] Reconnecting...\n");
+            LOG_I("MQTT", "Reconnecting...");
             // 管理任务会自动处理重连
         }
     }
@@ -678,7 +678,7 @@ public:
     
     int publish(const std::string& _topic, const std::string& message) {
         if (state_ != MqttState::CONNECTED || sockfd_ < 0 || publish_queue_ == nullptr) {
-            printf("[MQTT] Not connected, cannot publish\n");
+            LOG_W("MQTT", "Not connected, cannot publish");
             return -1;
         }
         

@@ -2,6 +2,7 @@
 
 #include "anf_easyflash.hpp"
 #include "anf_ec.hpp"
+#include "anf_log.hpp"
 
 extern "C" {
     #include "wifi_mgmr_ext.h"
@@ -61,7 +62,7 @@ private:
     
     // 执行连接
     int doConnect(const std::string& ssid, const std::string& password) {
-        printf("[WIFI] Connecting to: %s\n", ssid.c_str());
+        LOG_I("WIFI", "Connecting to: %s", ssid.c_str());
         setState(WifiState::CONNECTING);
         
         wifi_mgmr_sta_connect_params_t params = {0};
@@ -78,14 +79,14 @@ private:
     static void autoConnectTask(void* param) {
         auto* self = static_cast<WifiService*>(param);
         
-        printf("[WIFI] Auto connect task started\n");
+        LOG_I("WIFI", "Auto connect task started");
         vTaskDelay(pdMS_TO_TICKS(500));
         
         if (self->config_.get<bool>("enabled") == true && !self->config_start_mode_) {
             self->doConnect(self->config_.get<std::string>("ssid"), 
                             self->config_.get<std::string>("password"));
         } else {
-            printf("[WIFI] No valid config or in config mode\n");
+            LOG_W("WIFI", "No valid config or in config mode");
         }
         
         self->auto_connect_task_ = nullptr;
@@ -102,13 +103,13 @@ public:
     // ========== 初始化 ==========
     
     void init() {
-        printf("[WIFI] Initializing...\n");
+        LOG_I("WIFI", "Initializing...");
         
         // 加载保存的配置
         config_.loadFromFlash();
         
-        printf("[WIFI] Config loaded: enabled=%d, ssid=%s\n", 
-               config_.get<bool>("enabled"), config_.get<std::string>("ssid").c_str());
+        LOG_I("WIFI", "Config loaded: enabled=%d, ssid=%s", 
+              config_.get<bool>("enabled"), config_.get<std::string>("ssid").c_str());
         
         // 注册事件过滤器
         async_register_event_filter(EV_WIFI, wifiEventHandler, this);
@@ -116,7 +117,7 @@ public:
         // 启动 WiFi 固件任务
         xTaskCreate(startFirmwareTask, "wifi_fw", 4096, this, 10, nullptr);
         
-        printf("[WIFI] Initialization started\n");
+        LOG_I("WIFI", "Initialization started");
     }
     
     void destroy() {
@@ -126,7 +127,7 @@ public:
         }
         state_ = WifiState::DISCONNECTED;
         config_start_mode_ = false;
-        printf("[WIFI] Destroyed\n");
+        LOG_I("WIFI", "Destroyed");
     }
     
     // ========== 配置管理 ==========
@@ -137,12 +138,12 @@ public:
     
     void saveConfig() {
         config_.saveToFlash();
-        printf("[WIFI] Config saved\n");
+        LOG_I("WIFI", "Config saved");
     }
     
     void loadConfig() {
         config_.loadFromFlash();
-        printf("[WIFI] Config loaded\n");
+        LOG_I("WIFI", "Config loaded");
     }
     
     // ========== 连接控制 ==========
@@ -158,7 +159,7 @@ public:
     }
     
     int wifiDisconnect() {
-        printf("[WIFI] Disconnecting...\n");
+        LOG_I("WIFI", "Disconnecting...");
         return 0;// wifi_mgmr_sta_disconnect();
     }
     
@@ -200,7 +201,7 @@ public:
     
     void setConfigStartMode(bool enable) {
         config_start_mode_ = enable;
-        printf("[WIFI] Config start mode: %s\n", enable ? "ON" : "OFF");
+        LOG_I("WIFI", "Config start mode: %s", enable ? "ON" : "OFF");
         
         // 退出配网模式后尝试自动连接
         if (!enable && config_.get<bool>("enabled") == true) {
@@ -223,19 +224,19 @@ public:
         uint32_t code = ev->code;
         
         // 发布原始事件
-        printf("[WIFI] Raw event: %u\n", code);
-        printf("[WIFI] CODE_WIFI_ON_INIT_DONE = %u\n", CODE_WIFI_ON_INIT_DONE);
+        LOG_D("WIFI", "Raw event: %u", code);
+        LOG_D("WIFI", "CODE_WIFI_ON_INIT_DONE = %u", CODE_WIFI_ON_INIT_DONE);
         publishEvent(code);
         
         switch (code) {
             case CODE_WIFI_ON_INIT_DONE:
-                printf("[WIFI] Init done\n");
+                LOG_I("WIFI", "Init done");
                 wifi_mgmr_task_start();
-                printf("[WIFI] wifi_mgmr_task_start called\n");
+                LOG_I("WIFI", "wifi_mgmr_task_start called");
                 break;
                 
             case CODE_WIFI_ON_MGMR_DONE:
-                printf("[WIFI] MGMR done\n");
+                LOG_I("WIFI", "MGMR done");
                 if (config_.get<bool>("enabled") == true && !config_start_mode_) {
                     startAutoConnect();
                 }
@@ -245,37 +246,37 @@ public:
                 break;
                 
             case CODE_WIFI_ON_CONNECTED:
-                printf("[WIFI] Connected to AP\n");
+                LOG_I("WIFI", "Connected to AP");
                 setState(WifiState::CONNECTED);
                 break;
                 
             case CODE_WIFI_ON_GOT_IP:
                 if (!config_start_mode_) {
-                    printf("[WIFI] Got IP address\n");
+                    LOG_I("WIFI", "Got IP address");
                     setState(WifiState::GOT_IP);
                 }
                 break;
                 
             case CODE_WIFI_ON_DISCONNECT:
-                printf("[WIFI] Disconnected\n");
+                LOG_W("WIFI", "Disconnected");
                 setState(WifiState::DISCONNECTED);
                 
                 if (config_.get<bool>("enabled") == true && !config_start_mode_) {
-                    printf("[WIFI] Auto reconnecting...\n");
+                    LOG_I("WIFI", "Auto reconnecting...");
                     startAutoConnect();
                 }
                 break;
                 
             case CODE_WIFI_ON_AP_STARTED:
-                printf("[WIFI] AP mode started\n");
+                LOG_I("WIFI", "AP mode started");
                 break;
                 
             case CODE_WIFI_ON_AP_STOPPED:
-                printf("[WIFI] AP mode stopped\n");
+                LOG_I("WIFI", "AP mode stopped");
                 break;
                 
             default:
-                printf("[WIFI] Unknown event code: %u\n", code);
+                LOG_W("WIFI", "Unknown event code: %u", code);
                 break;
         }
     }
@@ -283,13 +284,13 @@ public:
     static void startFirmwareTask(void* param) {
         (void)param;
         
-        printf("[WIFI] Starting firmware...\n");
+        LOG_I("WIFI", "Starting firmware...");
         wifi_task_create();
         
-        printf("[WIFI] Starting fhost...\n");
+        LOG_I("WIFI", "Starting fhost...");
         fhost_init();
         
-        printf("[WIFI] Firmware started\n");
+        LOG_I("WIFI", "Firmware started");
         vTaskDelete(NULL);
     }
 };
