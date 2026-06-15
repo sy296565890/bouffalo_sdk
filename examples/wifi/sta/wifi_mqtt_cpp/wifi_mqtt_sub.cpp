@@ -2,6 +2,26 @@
  * Fixed version with better message display
  */
 
+extern "C" {
+#include "FreeRTOS_POSIX.h"
+#include <unistd.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include <sys/socket.h>
+#include <sys/types.h>
+#include <lwip/errno.h>
+#include <netdb.h>
+
+#include "utils_getopt.h"
+#include "mqtt.h"
+#include "shell.h"
+}
+
+#include <pthread.h>
+#include "anf_log.hpp"
+
 // ... [前面的include和定义与之前类似] ...
 
 static void publish_callback_1(void** unused, struct mqtt_response_publish *published)
@@ -17,14 +37,14 @@ static void publish_callback_1(void** unused, struct mqtt_response_publish *publ
                published->application_message_size);
         topic_msg[published->application_message_size] = '\0';
 
-        printf("\r\n[RECV] Topic: %s\r\n", topic_name);
-        printf("[RECV] Message: %s\r\n", topic_msg);
+        LOG_I("MQTT_SUB", "[RECV] Topic: %s", topic_name);
+        LOG_I("MQTT_SUB", "[RECV] Message: %s", topic_msg);
         
         // 重新显示提示符
-        printf("> ");
+        LOG_I("MQTT_SUB", "> ");
         fflush(stdout);
     } else {
-        printf("Failed to allocate memory for received message\r\n");
+        LOG_E("MQTT_SUB", "Failed to allocate memory for received message");
     }
 
     if(topic_name) free(topic_name);
@@ -43,7 +63,7 @@ static int cmd_mqtt_subscribe(int argc, const char **argv)
     const char* port = (argc > 2) ? argv[2] : "1883";
     const char* topic = (argc > 3) ? argv[3] : "mqtt_test";
     
-    printf("Subscribing to %s:%s, topic: %s\r\n", server, port, topic);
+    LOG_I("MQTT_SUB", "Subscribing to %s:%s, topic: %s", server, port, topic);
     
     example_mqtt(argc, argv);
     return 0;

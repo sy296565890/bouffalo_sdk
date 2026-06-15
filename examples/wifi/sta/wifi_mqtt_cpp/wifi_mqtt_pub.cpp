@@ -20,6 +20,7 @@ extern "C" {
 }
 
 #include <pthread.h>
+#include "anf_log.hpp"
 
 static uint8_t sendbuf[2048];
 static uint8_t recvbuf[1024];
@@ -53,7 +54,7 @@ static int open_nb_socket(const char* addr, const char* port)
 
     rv = getaddrinfo(addr, port, &hints, &servinfo);
     if(rv != 0) {
-        printf("Failed to open socket (getaddrinfo): %s\r\n", strerror(rv));
+        LOG_E("MQTT_PUB", "Failed to open socket (getaddrinfo): %s", strerror(rv));
         return -1;
     }
 
@@ -103,7 +104,7 @@ static void test_close(int sig)
         close(test_sockfd);
     }
     
-    printf("\r\nmqtt_pub stop publish to %s\r\n", addr);
+    LOG_I("MQTT_PUB", "Stop publish to %s", addr);
 
     if (abort_exec) {
         abort_exec(sig);
@@ -132,8 +133,8 @@ static int example_mqtt(int argc, const char *argv[])
         port = argv[2];
     }
 
-    printf("Connecting to MQTT broker: %s:%s\r\n", addr, port);
-    printf("Topic: %s\r\n", topic);
+    LOG_I("MQTT_PUB", "Connecting to MQTT broker: %s:%s", addr, port);
+    LOG_I("MQTT_PUB", "Topic: %s", topic);
 
     // 注册信号处理函数
     abort_exec = shell_signal(1, test_close);
@@ -141,7 +142,7 @@ static int example_mqtt(int argc, const char *argv[])
     // 打开socket连接
     test_sockfd = open_nb_socket(addr, port);
     if (test_sockfd < 0) {
-        printf("Failed to open socket: %d\r\n", test_sockfd);
+        LOG_E("MQTT_PUB", "Failed to open socket: %d", test_sockfd);
         test_close(SHELL_SIGINT);
         return -1;
     }
@@ -162,30 +163,30 @@ static int example_mqtt(int argc, const char *argv[])
                        connect_flags, 400);
 
     if (ret != MQTT_OK) {
-        printf("MQTT connect failed: %d\r\n", ret);
+        LOG_E("MQTT_PUB", "MQTT connect failed: %d", ret);
         test_close(SHELL_SIGINT);
         return -1;
     }
     
     if (client.error != MQTT_OK) {
-        printf("MQTT error: %s\r\n", mqtt_error_str(client.error));
+        LOG_E("MQTT_PUB", "MQTT error: %s", mqtt_error_str(client.error));
         test_close(SHELL_SIGINT);
         return -1;
     }
 
-    printf("MQTT connected successfully!\r\n");
+    LOG_I("MQTT_PUB", "MQTT connected successfully!");
 
     // 启动MQTT刷新线程
     if (pthread_create(&client_daemon, NULL, client_refresher, &client) != 0) {
-        printf("Failed to create pthread for mqtt refresher\r\n");
+        LOG_E("MQTT_PUB", "Failed to create pthread for mqtt refresher");
         test_close(SHELL_SIGINT);
         return -1;
     }
 
-    printf("\r\n========== MQTT Publisher Ready ==========\r\n");
-    printf("Press ENTER to publish message\r\n");
-    printf("Press CTRL-C to exit\r\n");
-    printf("===========================================\r\n\r\n");
+    LOG_I("MQTT_PUB", "========== MQTT Publisher Ready ==========");
+    LOG_I("MQTT_PUB", "Press ENTER to publish message");
+    LOG_I("MQTT_PUB", "Press CTRL-C to exit");
+    LOG_I("MQTT_PUB", "===========================================");
 
     // 主循环：等待ENTER键然后发布消息
     while(is_running) {
@@ -205,17 +206,17 @@ static int example_mqtt(int argc, const char *argv[])
                      time_str);
             
             // 发布消息
-            printf("%s published : \"%s\"\r\n", argv[0], application_message);
+            LOG_I("MQTT_PUB", "%s published: \"%s\"", argv[0], application_message);
             
             ret = mqtt_publish(&client, topic, application_message, 
                               strlen(application_message), MQTT_PUBLISH_QOS_0);
             
             if (ret != MQTT_OK) {
-                printf("Publish failed: %d\r\n", ret);
+                LOG_E("MQTT_PUB", "Publish failed: %d", ret);
             }
             
             if (client.error != MQTT_OK) {
-                printf("MQTT error after publish: %s\r\n", 
+                LOG_E("MQTT_PUB", "MQTT error after publish: %s", 
                        mqtt_error_str(client.error));
                 test_close(SHELL_SIGINT);
                 break;
@@ -241,7 +242,7 @@ static int check_wifi_state(void)
     if (wifi_state == 1) {
         return 0;
     } else {
-        printf("WiFi not connected! Please connect first.\r\n");
+        LOG_W("MQTT_PUB", "WiFi not connected! Please connect first.");
         return 1;
     }
 }
@@ -253,9 +254,9 @@ static int cmd_mqtt_publisher(int argc, const char **argv)
     }
 
     if (argc > 3) {
-        printf("Usage: mqtt_pub [server_ip] [port]\r\n");
-        printf("Example: mqtt_pub 192.168.1.143 8883\r\n");
-        printf("         mqtt_pub test.mosquitto.org 1883\r\n");
+        LOG_I("MQTT_PUB", "Usage: mqtt_pub [server_ip] [port]");
+        LOG_I("MQTT_PUB", "Example: mqtt_pub 192.168.1.143 8883");
+        LOG_I("MQTT_PUB", "         mqtt_pub test.mosquitto.org 1883");
         return 0;
     }
 

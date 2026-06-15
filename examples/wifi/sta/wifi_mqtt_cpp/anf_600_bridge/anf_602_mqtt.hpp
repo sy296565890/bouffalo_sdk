@@ -697,7 +697,7 @@ public:
         msg.msg_len = message.length();
         
         if (xQueueSend(publish_queue_, &msg, pdMS_TO_TICKS(100)) != pdTRUE) {
-            printf("[MQTT] Publish queue full\n");
+            LOG_W("MQTT", "Publish queue full");
             return -2;
         }
         
@@ -710,17 +710,17 @@ public:
     
     int subscribe(const std::string& topic, int qos = 0) {
         if (state_ != MqttState::CONNECTED || sockfd_ < 0) {
-            printf("[MQTT] Not connected, cannot subscribe\n");
+            LOG_W("MQTT", "Not connected, cannot subscribe");
             return -1;
         }
         
         int ret = mqtt_subscribe(&client_, topic.c_str(), qos);
         if (ret == MQTT_OK) {
-            printf("[MQTT] Subscribed: %s (qos=%d)\n", topic.c_str(), qos);
+            LOG_I("MQTT", "Subscribed: %s (qos=%d)", topic.c_str(), qos);
             return 0;
         }
         
-        printf("[MQTT] Subscribe failed: %d\n", ret);
+        LOG_E("MQTT", "Subscribe failed: %d", ret);
         return -2;
     }
 };
