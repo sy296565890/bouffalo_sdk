@@ -337,10 +337,10 @@ public:
     }
     void start(int alarm_type, int times = 5) {        
         switch (alarm_type) {
-            case 1: BuzzerService::GetInstance()->start(BuzzerService::AlarmType::PULSE, times); break;
-            case 2: BuzzerService::GetInstance()->start(BuzzerService::AlarmType::URGENT, times); break;
-            case 3: BuzzerService::GetInstance()->start(BuzzerService::AlarmType::CONTINUOUS, times); break;
-            case 4: BuzzerService::GetInstance()->start(BuzzerService::AlarmType::MUSIC, times); break;
+            case 1: BuzzerService::getInstance()->start(BuzzerService::AlarmType::PULSE, times); break;
+            case 2: BuzzerService::getInstance()->start(BuzzerService::AlarmType::URGENT, times); break;
+            case 3: BuzzerService::getInstance()->start(BuzzerService::AlarmType::CONTINUOUS, times); break;
+            case 4: BuzzerService::getInstance()->start(BuzzerService::AlarmType::MUSIC, times); break;
             default: break;
         }
     }

@@ -344,10 +344,10 @@ public:
 
 // 全局便捷函数
 namespace Gpio {
-    inline void init() { GpioService::GetInstance()->init(); }
-    inline int on(const std::string& name) { return GpioService::GetInstance()->on(name); }
-    inline int off(const std::string& name) { return GpioService::GetInstance()->off(name); }
-    inline int toggle(const std::string& name) { return GpioService::GetInstance()->toggle(name); }
-    inline bool isOn(const std::string& name) { return GpioService::GetInstance()->isOn(name); }
-    inline void printAll() { GpioService::GetInstance()->printAll(); }
+    inline void init() { GpioService::getInstance()->init(); }
+    inline int on(const std::string& name) { return GpioService::getInstance()->on(name); }
+    inline int off(const std::string& name) { return GpioService::getInstance()->off(name); }
+    inline int toggle(const std::string& name) { return GpioService::getInstance()->toggle(name); }
+    inline bool isOn(const std::string& name) { return GpioService::getInstance()->isOn(name); }
+    inline void printAll() { GpioService::getInstance()->printAll(); }
 }

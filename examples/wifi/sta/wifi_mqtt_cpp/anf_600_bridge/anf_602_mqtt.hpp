@@ -193,7 +193,7 @@ private:
     }
     
     static void refreshTask(void* param) {
-        auto* self = MqttService::GetInstance();
+        auto* self = MqttService::getInstance();
         
         LOG_I("MQTT", "Refresh task started");
         
@@ -207,7 +207,7 @@ private:
     }
     
     static void publishTask(void* param) {
-        auto* self = MqttService::GetInstance();
+        auto* self = MqttService::getInstance();
         
         struct {
             char topic[128];
@@ -237,7 +237,7 @@ private:
     }
     
     static void clientTask(void* param) {
-        auto* self = MqttService::GetInstance();
+        auto* self = MqttService::getInstance();
         
         LOG_I("MQTT", "=== Client task started, self=%p ===", self);
         
@@ -455,7 +455,7 @@ private:
             }
             
             // 检查 WiFi 状态
-            auto* wifi = WifiService::GetInstance();
+            auto* wifi = WifiService::getInstance();
             if (!wifi) {
                 LOG_E("MQTT", "WifiService instance is NULL!");
                 break;
@@ -482,7 +482,7 @@ private:
         
         while (self->initialized_) {
             bool wifi_connected = false;
-            auto* wifi = WifiService::GetInstance();
+            auto* wifi = WifiService::getInstance();
             if (wifi) {
                 wifi_connected = wifi->isConnected();
             }
